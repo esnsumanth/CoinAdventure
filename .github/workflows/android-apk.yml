@@ -18,25 +18,22 @@ jobs:
 
       - name: Extract Godot project
         run: |
-          mkdir -p game
-          unzip -q CoinAdventure_Milestone2.zip -d game
+          rm -rf game extracted
+          mkdir -p game extracted
+          unzip -q CoinAdventure_Milestone2.zip -d extracted
 
-          PROJECT_FILE=$(find game -name project.godot -print -quit)
+          PROJECT_FILE=$(find extracted -name project.godot -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: project.godot not found in ZIP"
-            find game -maxdepth 4 -type f
+            echo "ERROR: project.godot not found"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
-
-          if [ "$PROJECT_DIR" != "game" ]; then
-            cp -a "$PROJECT_DIR"/. game/
-          fi
+          cp -a "$PROJECT_DIR"/. game/
 
           test -f game/project.godot
-          echo "Godot project extracted successfully"
+          echo "Project extracted without duplicate folders"
 
       - name: Create Android export preset
         run: |
