@@ -141,7 +141,6 @@ jobs:
           package/unique_name="com.esnsumanth.coinadventure"
           package/name="Coin Adventure"
           package/signed=true
-          package/min_sdk=23
           package/target_sdk=34
           screen/immersive_mode=true
           EOF
@@ -183,7 +182,7 @@ jobs:
           "$AAPT" dump badging "$APK_PATH" | tee /tmp/apk-badging.txt
 
           grep -Fq "package: name='com.esnsumanth.coinadventure'" /tmp/apk-badging.txt
-          grep -Fq "sdkVersion:'23'" /tmp/apk-badging.txt
+          grep -Fq "sdkVersion:'21'" /tmp/apk-badging.txt
           grep -Fq "targetSdkVersion:'34'" /tmp/apk-badging.txt
 
           echo "Checking APK signature..."
