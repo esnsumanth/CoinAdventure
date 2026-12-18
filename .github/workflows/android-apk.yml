@@ -77,6 +77,35 @@ jobs:
           fi
 
           echo "Godot project structure validated"
+          
+      - name: Enable Android texture compression
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("game/project.godot")
+          content = p.read_text()
+          section = "[rendering]"
+          key = "textures/vram_compression/import_etc2_astc"
+
+          lines = content.splitlines()
+          if key in content:
+              lines = [
+                  f"{line.split('=')[0]}=true"
+                  if key in line else line
+                  for line in lines
+              ]
+          elif section in lines:
+              index = lines.index(section) + 1
+              while index < len(lines) and not lines[index].startswith("["):
+                  index += 1
+              lines.insert(index, f"{key}=true")
+          else:
+              lines.extend(["", section, f"{key}=true"])
+
+          p.write_text("\n".join(lines) + "\n")
+          print("Android ETC2/ASTC texture compression enabled")
+          PY
 
       - name: Create Android export preset
         run: |
