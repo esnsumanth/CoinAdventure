@@ -1,3 +1,4 @@
+
 name: Build Coin Adventure Android APK
 
 on:
@@ -71,13 +72,14 @@ jobs:
           test -f game/scripts/main.gd
 
           COUNT=$(find game -name project.godot | wc -l)
+
           if [ "$COUNT" -ne 1 ]; then
             echo "ERROR: Expected exactly one Godot project"
             exit 1
           fi
 
           echo "Godot project structure validated"
-          
+
       - name: Enable Android texture compression
         run: |
           python3 - <<'PY'
@@ -89,6 +91,7 @@ jobs:
           key = "textures/vram_compression/import_etc2_astc"
 
           lines = content.splitlines()
+
           if key in content:
               lines = [
                   f"{line.split('=')[0]}=true"
@@ -104,7 +107,7 @@ jobs:
               lines.extend(["", section, f"{key}=true"])
 
           p.write_text("\n".join(lines) + "\n")
-          print("Android ETC2/ASTC texture compression enabled")
+          print("Android texture compression enabled")
           PY
 
       - name: Create Android export preset
@@ -138,6 +141,8 @@ jobs:
           package/unique_name="com.esnsumanth.coinadventure"
           package/name="Coin Adventure"
           package/signed=true
+          package/min_sdk=23
+          package/target_sdk=34
           screen/immersive_mode=true
           EOF
 
@@ -155,8 +160,10 @@ jobs:
           export_debug: true
           use_preset_export_path: true
 
-      - name: Locate and prepare APK
+      - name: Validate Android APK before upload
         run: |
+          set -euo pipefail
+
           APK_PATH=$(find game -type f -name "*.apk" -print -quit)
 
           if [ -z "$APK_PATH" ]; then
@@ -164,9 +171,38 @@ jobs:
             exit 1
           fi
 
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS="$SDK_ROOT/build-tools/34.0.0"
+          AAPT="$BUILD_TOOLS/aapt"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+
+          echo "Checking APK archive integrity..."
+          unzip -tq "$APK_PATH"
+
+          echo "Checking Android package metadata..."
+          "$AAPT" dump badging "$APK_PATH" | tee /tmp/apk-badging.txt
+
+          grep -Fq "package: name='com.esnsumanth.coinadventure'" /tmp/apk-badging.txt
+          grep -Fq "sdkVersion:'23'" /tmp/apk-badging.txt
+          grep -Fq "targetSdkVersion:'34'" /tmp/apk-badging.txt
+
+          echo "Checking APK signature..."
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+
+          echo "Checking ARM64 native library..."
+          unzip -l "$APK_PATH" | grep -q "lib/arm64-v8a/libgodot_android.so"
+
+          echo "Preparing validated APK..."
           mkdir -p release
           cp "$APK_PATH" release/CoinAdventure.apk
+
+          echo "APK size:"
           ls -lh release/CoinAdventure.apk
+
+          echo "APK SHA-256:"
+          sha256sum release/CoinAdventure.apk
+
+          echo "ALL APK VALIDATION CHECKS PASSED"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
